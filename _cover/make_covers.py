@@ -30,13 +30,18 @@ def compose(name):
     NAME = F('playfair400.ttf', 62)
     im = Image.open(f'{R}/{name}/cover-polos.jpg').convert('RGB').resize((1080, 1080), Image.LANCZOS)
     ser, l1, l2 = D[name]; d = ImageDraw.Draw(im)
-    w = block_w(d, ser, l1, l2)
-    k = max(0.8, min(1, 300 / w))
-    if k < 1: NAME = F('playfair400.ttf', int(62 * k)); w = block_w(d, ser, l1, l2)
-    x = 72
-    if collides(im, x - 10, x + w + 20) > 0.02:   # model in the way -> right side
-        x = 1080 - 72 - w
-        if collides(im, x - 20, x + w + 10) > collides(im, 62, 72 + w + 20): x = 72
+    best = None
+    for k in [1 - 0.05 * i for i in range(8)]:
+        NAME = F('playfair400.ttf', int(62 * k)); w = block_w(d, ser, l1, l2)
+        if w > 330 and k > 0.8: continue
+        for x in (72, 1080 - 72 - w):
+            c = collides(im, x - 30, x + w + 30)
+            if best is None or c < best[0] - 1e-9: best = (c, k, x)
+            if c < 0.002: break
+        else: continue
+        break
+    c, k, x = best
+    NAME = F('playfair400.ttf', int(62 * k)); w = block_w(d, ser, l1, l2)
     spaced(d, (x, 100), ser, SER, C_SER, 1.5)
     for i, t in enumerate((l1, l2)):
         d.text((x - 2, 136 + i * 66), t, font=NAME, fill=C_NAME, stroke_width=0)
